@@ -8,6 +8,7 @@ import br.com.raizesdonordeste.pedidos.domain.exception.RegraNegocioException;
 import br.com.raizesdonordeste.pedidos.infrastructure.persistence.PedidoRepository;
 import java.math.BigDecimal;
 import java.util.List;
+import org.hibernate.Hibernate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,34 +29,47 @@ public class PedidoService {
                 pedido.adicionarItem(item);
             }
         }
-        return pedidoRepository.save(pedido);
+        Pedido salvo = pedidoRepository.save(pedido);
+        Hibernate.initialize(salvo.getItens());
+        return salvo;
     }
 
     @Transactional
     public Pedido adicionarItem(Long pedidoId, String nomeProduto, Integer quantidade, BigDecimal precoUnitario) {
-        Pedido pedido = buscarPorId(pedidoId);
+        Pedido pedido = buscarEntidadePorId(pedidoId);
         pedido.adicionarItem(new ItemPedido(nomeProduto, quantidade, precoUnitario));
-        return pedidoRepository.save(pedido);
+        Pedido salvo = pedidoRepository.save(pedido);
+        Hibernate.initialize(salvo.getItens());
+        return salvo;
     }
 
     @Transactional
     public Pedido atualizarStatus(Long pedidoId, StatusPedido novoStatus) {
-        Pedido pedido = buscarPorId(pedidoId);
+        Pedido pedido = buscarEntidadePorId(pedidoId);
         pedido.atualizarStatus(novoStatus);
-        return pedidoRepository.save(pedido);
+        Pedido salvo = pedidoRepository.save(pedido);
+        Hibernate.initialize(salvo.getItens());
+        return salvo;
     }
 
     @Transactional(readOnly = true)
     public Pedido buscarPorId(Long pedidoId) {
-        return pedidoRepository.findById(pedidoId)
-                .orElseThrow(() -> new RegraNegocioException("Pedido não encontrado: " + pedidoId));
+        Pedido pedido = buscarEntidadePorId(pedidoId);
+        Hibernate.initialize(pedido.getItens());
+        return pedido;
     }
 
     @Transactional(readOnly = true)
     public List<Pedido> listarPedidos(StatusPedido status) {
-        if (status != null) {
-            return pedidoRepository.findByStatus(status);
-        }
-        return pedidoRepository.findAll();
+        List<Pedido> pedidos = status != null
+                ? pedidoRepository.findByStatus(status)
+                : pedidoRepository.findAll();
+        pedidos.forEach(p -> Hibernate.initialize(p.getItens()));
+        return pedidos;
     }
+
+    private Pedido buscarEntidadePorId(Long pedidoId) {
+        return pedidoRepository.findWithItensById(pedidoId)
+        .orElseThrow(() -> new RegraNegocioException("Pedido não encontrado: " + pedidoId));
+}
 }
