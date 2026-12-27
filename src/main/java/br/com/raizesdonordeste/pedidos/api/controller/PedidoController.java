@@ -3,11 +3,14 @@ package br.com.raizesdonordeste.pedidos.api.controller;
 import br.com.raizesdonordeste.pedidos.api.dto.AtualizarStatusPedidoRequest;
 import br.com.raizesdonordeste.pedidos.api.dto.CriarPedidoRequest;
 import br.com.raizesdonordeste.pedidos.api.dto.ItemPedidoRequest;
+import br.com.raizesdonordeste.pedidos.api.dto.PagamentoRequest;
+import br.com.raizesdonordeste.pedidos.api.dto.PagamentoResponse;
 import br.com.raizesdonordeste.pedidos.api.dto.PedidoResponse;
 import br.com.raizesdonordeste.pedidos.application.service.PedidoService;
 import br.com.raizesdonordeste.pedidos.domain.entity.ItemPedido;
 import br.com.raizesdonordeste.pedidos.domain.entity.Pedido;
 import br.com.raizesdonordeste.pedidos.domain.enums.StatusPedido;
+import br.com.raizesdonordeste.pedidos.infrastructure.gateway.ProcessamentoPagamento.ResultadoPagamento;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -77,5 +80,24 @@ public class PedidoController {
     ) {
         Pedido pedido = pedidoService.atualizarStatus(id, request.status());
         return ResponseEntity.ok(PedidoResponse.de(pedido));
+    }
+
+    @PostMapping("/{id}/pagamento")
+    public ResponseEntity<PagamentoResponse> processarPagamento(
+            @PathVariable Long id,
+            @Valid @RequestBody PagamentoRequest request
+    ) {
+        Pedido pedido = pedidoService.buscarPorId(id);
+        ResultadoPagamento resultado = pedidoService.processarPagamento(
+                id,
+                request.metodo(),
+                request.simularRecusa()
+        );
+        PagamentoResponse resposta = PagamentoResponse.de(
+                pedido.getId(),
+                pedido.getValorTotal(),
+                resultado
+        );
+        return ResponseEntity.ok(resposta);
     }
 }
