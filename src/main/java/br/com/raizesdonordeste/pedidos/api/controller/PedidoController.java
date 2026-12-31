@@ -10,6 +10,7 @@ import br.com.raizesdonordeste.pedidos.application.service.PedidoService;
 import br.com.raizesdonordeste.pedidos.domain.entity.ItemPedido;
 import br.com.raizesdonordeste.pedidos.domain.entity.Pedido;
 import br.com.raizesdonordeste.pedidos.domain.enums.StatusPedido;
+import br.com.raizesdonordeste.pedidos.domain.enums.CanalPedido;
 import br.com.raizesdonordeste.pedidos.infrastructure.gateway.ProcessamentoPagamento.ResultadoPagamento;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -46,11 +47,10 @@ public class PedidoController {
     }
 
     @GetMapping
-    public ResponseEntity<List<PedidoResponse>> listar(@RequestParam(required = false) StatusPedido status) {
-        List<PedidoResponse> resposta = pedidoService.listarPedidos(status).stream()
-                .map(PedidoResponse::de)
-                .toList();
-        return ResponseEntity.ok(resposta);
+    public ResponseEntity<List<PedidoResponse>> listar(
+        @RequestParam(required = false) StatusPedido status,
+        @RequestParam(required = false) CanalPedido canal) {
+        return ResponseEntity.ok(pedidoService.listar(status, canal));
     }
 
     @GetMapping("/{id}")

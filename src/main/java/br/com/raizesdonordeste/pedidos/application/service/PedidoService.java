@@ -2,6 +2,7 @@ package br.com.raizesdonordeste.pedidos.application.service;
 
 import br.com.raizesdonordeste.pedidos.domain.entity.ItemPedido;
 import br.com.raizesdonordeste.pedidos.domain.entity.Pedido;
+import br.com.raizesdonordeste.pedidos.api.dto.PedidoResponse;
 import br.com.raizesdonordeste.pedidos.domain.enums.CanalPedido;
 import br.com.raizesdonordeste.pedidos.domain.enums.StatusPedido;
 import br.com.raizesdonordeste.pedidos.domain.exception.RegraNegocioException;
@@ -112,5 +113,25 @@ public class PedidoService {
     private Pedido buscarEntidadePorId(Long pedidoId) {
         return pedidoRepository.findWithItensById(pedidoId)
                 .orElseThrow(() -> new RegraNegocioException("Pedido não encontrado: " + pedidoId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<PedidoResponse> listar(StatusPedido status, CanalPedido canal) {
+    List<Pedido> pedidos;
+
+        if (status != null && canal != null) {
+            pedidos = pedidoRepository.findByStatusAndCanal(status, canal);
+            } else if (status != null) {
+                pedidos = pedidoRepository.findByStatus(status);
+            } else if (canal != null) {
+                pedidos = pedidoRepository.findByCanal(canal);
+            } else {
+                pedidos = pedidoRepository.findAll();
+            }
+
+        pedidos.forEach(p -> Hibernate.initialize(p.getItens()));
+        return pedidos.stream()
+            .map(PedidoResponse::de)
+            .toList();
     }
 }
