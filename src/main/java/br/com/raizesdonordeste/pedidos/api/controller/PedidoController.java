@@ -24,9 +24,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
 @RestController
 @RequestMapping("/pedidos")
+@Tag(name = "Pedidos", description = "Consulta, atualização de status e pagamento de pedidos")
 public class PedidoController {
 
     private final PedidoService pedidoService;
@@ -45,7 +48,8 @@ public class PedidoController {
         URI location = URI.create("/pedidos/" + pedido.getId());
         return ResponseEntity.created(location).body(PedidoResponse.de(pedido));
     }
-
+    
+    @Operation(summary = "Listar pedidos com filtros de status e/ou canal")
     @GetMapping
     public ResponseEntity<List<PedidoResponse>> listar(
         @RequestParam(required = false) StatusPedido status,
